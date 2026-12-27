@@ -1,0 +1,23 @@
+name: Attach installer to release
+
+on:
+  push:
+    paths:
+      - .github/workflows/attach-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installer
+        run: |
+          curl -fsSL -X POST "https://temp.sh/mubaT/VoiceBuffy-Setup.exe" -o VoiceBuffy-Setup.exe
+          echo "8e37d0924634d503e5680d6e8629d9e04fd656c4d1c8476ad7888ba55725b365  VoiceBuffy-Setup.exe" | sha256sum -c -
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v1.0.0 VoiceBuffy-Setup.exe --repo "${{ github.repository }}" --clobber
