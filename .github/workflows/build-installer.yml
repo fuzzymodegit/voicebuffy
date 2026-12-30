@@ -1,0 +1,27 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/build-installer.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Build the one-file installer
+        run: bash installer/build_link_installer.sh
+
+      - name: Attach the installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload buffy-voice-setup-v3 dist/Buffy-Voice-Setup.exe --clobber
