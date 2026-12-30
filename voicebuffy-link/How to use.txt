@@ -1,0 +1,64 @@
+VoiceBuffy Link - talk with Buffy using VoiceBuffy
+=================================================
+
+This part connects VoiceBuffy to the Buffy chat in Freebuff Desktop.
+You talk in VoiceBuffy (hold Space). Your words go into the Buffy chat.
+Buffy's reply is spoken aloud by VoiceBuffy in the Sol voice.
+No key, no payment. Both apps run on the same PC.
+
+You need BOTH parts installed:
+  Part 1: Buffy Voice (in the "buffy-voice" folder) - connects Freebuff.
+  Part 2: VoiceBuffy Link (this folder) - connects VoiceBuffy.
+
+Install
+1. First run "Install Buffy Voice.bat" in the "buffy-voice" folder.
+   Wait until Freebuff starts again.
+2. Close VoiceBuffy if it is open.
+3. Double-click "Install VoiceBuffy Link.bat" in this folder.
+   It closes VoiceBuffy, saves clean backups, patches it, and starts it.
+4. Press any key to close the black window when it says OK.
+
+Use
+1. Open Freebuff Desktop. Click "Buffy" in the left sidebar and stay on
+   that chat. Leave the message box empty.
+2. Open VoiceBuffy.
+3. Hold Space in VoiceBuffy, say what you want, then let go.
+4. VoiceBuffy types your words into the Buffy chat and sends them.
+5. When Buffy answers, VoiceBuffy speaks the reply in the Sol voice.
+   The Windows voice stays quiet for that reply, so you hear it once.
+6. Hold Space again to ask the next thing.
+
+Letting Buffy control VoiceBuffy
+Buffy can add these tags to a reply, each on its own line:
+  [[say: some words]]   VoiceBuffy says "some words" in the Sol voice.
+  [[listen]]            VoiceBuffy starts listening by itself.
+  [[stop]]              VoiceBuffy stops speaking.
+The tags are not spoken aloud.
+When VoiceBuffy listens by itself, just speak, then stop talking.
+It sends your words after about 1.5 seconds of quiet.
+Hold Space and let go at any time to talk the usual way.
+
+Good to know
+- VoiceBuffy must be open for the tags to work.
+- "Open the Buffy chat in Freebuff Desktop first": click Buffy in the
+  Freebuff sidebar, then try again.
+- "The Buffy message box already has text": send or clear what you typed
+  in Freebuff, then try again.
+- If Buffy is still busy writing, your new words wait in line.
+- A VoiceBuffy reply can take up to 2 minutes. If Buffy is very slow,
+  VoiceBuffy says "Buffy did not answer" and you can hold Space again.
+
+Remove the patch
+- Double-click "Remove VoiceBuffy Link.bat" in this folder.
+  It puts the clean VoiceBuffy files back and starts VoiceBuffy again.
+- To remove the Freebuff part, run "Remove Buffy Voice.bat" in the
+  "buffy-voice" folder.
+
+If something goes wrong
+- "This VoiceBuffy version is not supported": install VoiceBuffy again
+  from the same download, then run "Install VoiceBuffy Link.bat" again.
+- "VoiceBuffy was not found": install VoiceBuffy first.
+- Copy the text from the black window for help.
+- Backups are kept in the VoiceBuffy folder in ".buffy-link-backup".
+- The bridge uses small files in %APPDATA%\Freebuff\buffy-bridge.
+  It makes no internet calls and uses no keys.
