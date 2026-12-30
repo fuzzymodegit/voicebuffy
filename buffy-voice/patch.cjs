@@ -5,7 +5,8 @@
  *   node patch.cjs install "<Freebuff folder>" [--relaunch]
  *   node patch.cjs restore "<Freebuff folder>" [--relaunch]
  *
- * It adds voice-inject.js to electron/hosted-preload.cjs inside Freebuff's
+ * It adds voice-inject.js to electron/hosted-preload.cjs and
+ * voice-bridge-main.js to electron/main.cjs inside Freebuff's
  * resources/app.asar. A clean copy of the original app.asar is kept as
  * resources/app.asar.buffy-voice-orig. Run "restore" to put it back.
  */
@@ -17,8 +18,11 @@ const path = require('node:path')
 const { spawn, spawnSync } = require('node:child_process')
 
 const INJECT_PATH = path.join(__dirname, 'voice-inject.js')
-const TARGET_ASAR_PATH = 'electron/hosted-preload.cjs'
-const MARK = '__buffyVoiceLoaded'
+const MAIN_INJECT_PATH = path.join(__dirname, 'voice-bridge-main.js')
+const TARGET_PRELOAD = 'electron/hosted-preload.cjs'
+const TARGET_MAIN = 'electron/main.cjs'
+const MARK_PRELOAD = '__buffyVoiceLoaded'
+const MARK_MAIN = 'buffy-bridge:take'
 
 let FB_DIR = ''
 
@@ -124,15 +128,24 @@ function relaunchFreebuff(fbDir) {
   console.log('Freebuff is starting again...')
 }
 
+function isPatched(preload, main) {
+  return preload.includes(MARK_PRELOAD) || main.includes(MARK_MAIN)
+}
+
 async function install(appAsar, fbDir) {
   if (!fs.existsSync(INJECT_PATH)) fail('voice-inject.js is missing next to patch.cjs.')
+  if (!fs.existsSync(MAIN_INJECT_PATH)) fail('voice-bridge-main.js is missing next to patch.cjs.')
   const inject = fs.readFileSync(INJECT_PATH, 'utf8')
+  const mainInject = fs.readFileSync(MAIN_INJECT_PATH, 'utf8')
   const backup = appAsar + '.buffy-voice-orig'
 
-  const current = readFromAsar(appAsar, TARGET_ASAR_PATH)
-  if (!current) fail('This Freebuff version has no ' + TARGET_ASAR_PATH + '.\nBuffy Voice does not support this version yet.')
+  const preload = readFromAsar(appAsar, TARGET_PRELOAD)
+  const main = readFromAsar(appAsar, TARGET_MAIN)
+  if (!preload || !main) {
+    fail('This Freebuff version is missing a file the patch needs.\nBuffy Voice does not support this version yet.')
+  }
 
-  if (current.includes(MARK)) {
+  if (isPatched(preload, main)) {
     if (!fs.existsSync(backup)) {
       fail('The patch is already in app.asar, but its clean backup is missing.\nInstall Freebuff again, then run this patch again.')
     }
@@ -148,16 +161,22 @@ async function install(appAsar, fbDir) {
   const tmpAsar = appAsar + '.buffy-new.asar'
   try {
     await unpack(appAsar, work)
-    const targetPath = path.join(work, TARGET_ASAR_PATH)
-    if (!fs.existsSync(targetPath)) throw new Error('Could not unpack ' + TARGET_ASAR_PATH + '.')
-    const original = fs.readFileSync(targetPath, 'utf8')
-    const patched = original.replace(/\s*$/, '') + '\n\n' + inject + '\n'
-    try {
-      new Function('require', 'module', 'exports', '__dirname', '__filename', patched)
-    } catch (error) {
-      throw new Error('The patched file failed its syntax check: ' + error.message)
+    const additions = [
+      { target: TARGET_PRELOAD, source: inject },
+      { target: TARGET_MAIN, source: mainInject },
+    ]
+    for (const item of additions) {
+      const targetPath = path.join(work, item.target)
+      if (!fs.existsSync(targetPath)) throw new Error('Could not unpack ' + item.target + '.')
+      const original = fs.readFileSync(targetPath, 'utf8')
+      const patched = original.replace(/\s*$/, '') + '\n\n' + item.source + '\n'
+      try {
+        new Function('require', 'module', 'exports', '__dirname', '__filename', patched)
+      } catch (error) {
+        throw new Error('The patched ' + item.target + ' failed its syntax check: ' + error.message)
+      }
+      fs.writeFileSync(targetPath, patched, 'utf8')
     }
-    fs.writeFileSync(targetPath, patched, 'utf8')
 
     for (const old of [tmpAsar, tmpAsar + '.tmp']) {
       try {
@@ -167,8 +186,14 @@ async function install(appAsar, fbDir) {
     await pack(work, tmpAsar)
     if (!fs.existsSync(tmpAsar)) throw new Error('Could not build the patched app.asar.')
 
-    const check = readFromAsar(tmpAsar, TARGET_ASAR_PATH)
-    if (!check.includes(MARK) || !check.includes('SpeechSynthesisUtterance')) {
+    const checkPreload = readFromAsar(tmpAsar, TARGET_PRELOAD)
+    const checkMain = readFromAsar(tmpAsar, TARGET_MAIN)
+    if (
+      !checkPreload.includes(MARK_PRELOAD) ||
+      !checkPreload.includes('SpeechSynthesisUtterance') ||
+      !checkMain.includes(MARK_MAIN) ||
+      !checkMain.includes('buffy-bridge:command')
+    ) {
       throw new Error('The new app.asar did not pass its check.')
     }
     try {
@@ -186,7 +211,7 @@ async function install(appAsar, fbDir) {
       } catch {}
     }
   }
-  console.log('\nOK: Buffy Voice is installed. Freebuff will read new replies aloud.')
+  console.log('\nOK: Buffy Voice is installed. Freebuff will read new replies aloud and can talk with VoiceBuffy.')
   relaunchFreebuff(fbDir)
 }
 
@@ -197,8 +222,9 @@ function restore(appAsar, fbDir) {
     relaunchFreebuff(fbDir)
     return
   }
-  const current = readFromAsar(appAsar, TARGET_ASAR_PATH)
-  if (current && !current.includes(MARK)) {
+  const preload = readFromAsar(appAsar, TARGET_PRELOAD)
+  const main = readFromAsar(appAsar, TARGET_MAIN)
+  if ((preload || main) && !isPatched(preload, main)) {
     console.log('Freebuff already has a clean app.asar (it may have updated). Removing the old backup.')
     try {
       fs.rmSync(backup, { force: true })
