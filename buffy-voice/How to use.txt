@@ -1,0 +1,55 @@
+Buffy Voice
+===========
+
+Makes Freebuff Desktop read Buffy's new replies aloud, inside the app.
+It uses the speech voice that Windows already has. No key, no payment, no
+extra window to keep open.
+
+Voice commands still use the mic button that Freebuff already has in the
+message box.
+
+Install
+1. Extract the whole zip first. Keep all the files in this folder together.
+2. Double-click "Install Buffy Voice.bat".
+3. The black window closes Freebuff, patches it, and starts Freebuff again.
+   This takes a few seconds.
+4. Press any key to close the black window when it says OK.
+
+Use
+1. Open Freebuff Desktop and click "Buffy" in the left sidebar.
+2. Click the mic button in the message box, speak, then click the mic again
+   to stop. Send the message.
+3. Buffy's new reply is read aloud. She starts speaking as soon as a sentence
+   is ready.
+4. A small pill in the bottom-right corner says "Buffy voice: on".
+   Click it to turn the voice off. Click it again to turn it on.
+   Click "Stop" to stop the current reply.
+
+Good to know
+- Old messages and old chats are not read aloud. Only new replies.
+- Code blocks are not read. It says "code" instead. Buttons are skipped.
+- The first reply may start a moment after Buffy finishes the first sentence.
+- The install needs internet once, to fetch a small helper file (asar).
+- Windows speech voices come with Windows. The voice may be English (United States).
+- "Buffy voice: no voice found" means Windows has no speech voice. Open
+  Windows Settings, Time and language, Speech, and add a voice.
+
+After a Freebuff update
+- Updates replace the patched file. Run "Install Buffy Voice.bat" again.
+
+Remove the patch
+- Double-click "Remove Buffy Voice.bat". It puts back the clean Freebuff
+  file, then starts Freebuff again.
+
+If something goes wrong
+- "Could not find Freebuff Desktop": install Freebuff Desktop first, or
+  tell me where you installed it.
+- "Could not replace app.asar": close Freebuff completely (check the
+  system tray too) and run "Install Buffy Voice.bat" again.
+- Copy the text from the black window for help. The patch keeps a clean
+  backup as app.asar.buffy-voice-orig in Freebuff's resources folder.
+
+What the patch changes
+- It adds one block of code to the end of electron/hosted-preload.cjs
+  inside Freebuff's resources/app.asar. That block watches Buffy's reply
+  text and speaks it with Windows speech. It makes no internet calls.
