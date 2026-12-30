@@ -1,0 +1,41 @@
+Buffy Reads Aloud
+=================
+
+Speaks text you copy in the Sol voice. Made for Freebuff Desktop.
+
+Before you start
+- Voice Buffy must be installed (VoiceBuffy-Setup.exe). This helper uses its
+  voice files and private Python. It does not need an API key.
+- Keep this folder where it is. Do not move buffy_reads.py away from
+  "Buffy Reads.bat".
+
+Start it
+1. Double-click "Buffy Reads.bat".
+2. A small window called "Buffy Reads Aloud" opens. Leave it open.
+
+Talk to Buffy and hear the answer
+1. Open Freebuff Desktop. Click "Buffy" at the top of the left sidebar.
+2. Click the mic button in the message box, speak, then click the mic again
+   to stop. (Or hold the mic button, speak, and let go to send.)
+3. Wait for Buffy's reply.
+4. Copy the reply: click the Copy button on Buffy's reply, or select the reply
+   text with the mouse and press Ctrl+C.
+5. Buffy Reads Aloud reads the reply out loud in the Sol voice.
+
+Buttons
+- Read clipboard now: read what is in the clipboard again.
+- Stop speaking: stop the voice.
+- Quit: close Buffy Reads Aloud.
+
+Make a desktop icon (optional)
+1. Right-click "Buffy Reads.bat".
+2. Click "Show more options" (Windows 11), then "Send to", then
+   "Desktop (create shortcut)".
+
+If something goes wrong
+- "Voice Buffy is not installed yet": run VoiceBuffy-Setup.exe, then try again.
+- No sound: check your speakers and volume.
+- Errors are saved in "buffy-reads.log" in this folder.
+- The voice is the one from Voice Buffy. To change it, open Voice Buffy's
+  Settings and pick another Sol voice. If Voice Buffy is uninstalled, this
+  helper stops working.
