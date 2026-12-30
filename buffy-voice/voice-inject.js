@@ -1,5 +1,6 @@
-/* ==== Buffy Voice patch v1 ==== */
-/* Reads Buffy's new replies aloud with the Windows speech voice.
+/* ==== Buffy Voice patch v2 ==== */
+/* Reads Buffy's new replies aloud with the Windows speech voice, and links
+ * the Buffy chat with Voice Buffy on the same PC (voice input and Sol voice).
  * This file is appended to Freebuff Desktop's electron/hosted-preload.cjs by patch.cjs.
  * It runs in the page's preload world: DOM access only, no network calls, no keys. */
 ;(() => {
@@ -24,6 +25,16 @@
       return null
     }
   })()
+
+  // IPC to the bridge handlers in electron/main.cjs (file bridge, same PC only).
+  const bridgeIpc = (() => {
+    try {
+      const electron = require('electron')
+      if (electron && electron.ipcRenderer) return electron.ipcRenderer
+    } catch {}
+    return window.__buffyBridgeIpc || null
+  })()
+  const bridge = { pendingRequest: null, taking: false }
 
   let voices = []
   const loadVoices = () => {
@@ -118,7 +129,28 @@
     t = t.replace(/^\s{0,3}(?:#{1,6}|[-*+]|\d+[.)])\s+/gm, '')
     t = t.replace(/[*_~>|]+/g, ' ')
     t = t.replace(/[\u2014\u2013]/g, ' - ')
+    // Hide a directive that is still being typed, such as "[[lis".
+    t = t.replace(/\[\[\s*(?:s|sa|say|l|li|lis|list|liste|listen|st|sto|stop)\b[^\]]*$/i, ' ')
     return t.replace(/[ \t]+/g, ' ').replace(/\s*\n+\s*/g, ' ').trim()
+  }
+
+  // Buffy can control VoiceBuffy with these tags in a reply (on their own line):
+  //   [[say: words]]   VoiceBuffy speaks these words in Sol voice
+  //   [[listen]]       VoiceBuffy starts listening for the next voice command
+  //   [[stop]]         VoiceBuffy stops speaking
+  function splitDirectives(text) {
+    const directives = []
+    const visible = String(text || '').replace(
+      /\[\[\s*(say|listen|stop)(?:\s*:\s*([^\]]*?))?\s*\]\]/gi,
+      (whole, action, words) => {
+        const name = String(action || '').toLowerCase()
+        const spoken = name === 'say' ? String(words || '').trim() : ''
+        if (name === 'say' && !spoken) return ''
+        directives.push({ action: name, text: spoken })
+        return ''
+      }
+    )
+    return { visible: visible.replace(/\n{3,}/g, '\n\n').trim(), directives }
   }
 
   function splitLong(sentence) {
@@ -230,12 +262,149 @@
     stopSpeaking(false)
   }
 
-  function scan() {
-    if (!document.body) return
-    if (!enabled) {
-      markExisting()
+  // ------------------------------------------------------------------ VoiceBuffy bridge
+  const bridgeError = (id, message) => {
+    try {
+      Promise.resolve(bridgeIpc.invoke('buffy-bridge:reply', { id, error: message })).catch(() => {})
+    } catch {}
+  }
+
+  function visibleComposer() {
+    try {
+      const inputs = Array.from(document.querySelectorAll('.composer-buffy-mode [data-composer-input]'))
+      return inputs.find((el) => el.isContentEditable && !el.closest('[aria-hidden="true"], [inert]')) || null
+    } catch {
+      return null
+    }
+  }
+
+  function insertIntoComposer(input, text) {
+    try {
+      input.focus()
+    } catch {}
+    try {
+      const range = document.createRange()
+      range.selectNodeContents(input)
+      range.collapse(false)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+    } catch {}
+    let handled = false
+    // A paste event lets the composer's own paste handler insert the text and update its state.
+    try {
+      if (typeof window.ClipboardEvent === 'function' && typeof window.DataTransfer === 'function') {
+        const data = new window.DataTransfer()
+        data.setData('text/plain', text)
+        const event = new window.ClipboardEvent('paste', {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        })
+        input.dispatchEvent(event)
+        handled = event.defaultPrevented
+      }
+    } catch {}
+    if (!handled) {
+      try {
+        handled = document.execCommand('insertText', false, text)
+      } catch {
+        handled = false
+      }
+    }
+    return !!handled
+  }
+
+  function findSendButton(input) {
+    try {
+      const root = input.closest('.workspace-composer') || document
+      const buttons = Array.from(root.querySelectorAll('button.send-key'))
+      return (
+        buttons.find((button) => !button.disabled && !button.closest('[aria-hidden="true"], [inert]')) || null
+      )
+    } catch {
+      return null
+    }
+  }
+
+  async function deliverRequest(req) {
+    const input = visibleComposer()
+    if (!input) {
+      bridgeError(req.id, 'Open the Buffy chat in Freebuff Desktop first, then hold Space in VoiceBuffy and talk again.')
       return
     }
+    const existing = String(input.textContent || '').replace(/\u200b/g, '').trim()
+    if (existing) {
+      bridgeError(
+        req.id,
+        'The Buffy message box already has text. Send it or clear it, then hold Space in VoiceBuffy and talk again.'
+      )
+      return
+    }
+    if (!insertIntoComposer(input, req.text)) {
+      bridgeError(
+        req.id,
+        'VoiceBuffy could not type into the Buffy message box. Click the Buffy message box once, then try again.'
+      )
+      return
+    }
+    bridge.pendingRequest = { id: req.id, at: Date.now(), claimed: false }
+    let sent = false
+    for (let attempt = 0; attempt < 6 && !sent; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 140 : 100))
+      const button = findSendButton(input)
+      if (button) {
+        button.click()
+        sent = true
+      }
+    }
+    if (!sent) {
+      try {
+        input.dispatchEvent(
+          new window.KeyboardEvent('keydown', {
+            key: 'Enter',
+            code: 'Enter',
+            keyCode: 13,
+            which: 13,
+            bubbles: true,
+            cancelable: true,
+          })
+        )
+      } catch {}
+    }
+  }
+
+  async function pollBridge() {
+    if (!bridgeIpc || bridge.taking) return
+    if (bridge.pendingRequest) {
+      if (Date.now() - bridge.pendingRequest.at > 180000) bridge.pendingRequest = null
+      else return
+    }
+    for (const rec of tracked.values()) {
+      if (rec.requestId && !rec.finished) return
+    }
+    bridge.taking = true
+    try {
+      const req = await bridgeIpc.invoke('buffy-bridge:take')
+      if (req && typeof req.id === 'string' && typeof req.text === 'string' && req.text.trim()) {
+        await deliverRequest(req)
+      }
+    } catch {} finally {
+      bridge.taking = false
+    }
+  }
+
+  function runDirective(directive) {
+    if (!bridgeIpc || !directive) return
+    try {
+      Promise.resolve(
+        bridgeIpc.invoke('buffy-bridge:command', { action: directive.action, text: directive.text || '' })
+      ).catch(() => {})
+    } catch {}
+  }
+
+  function scan() {
+    if (!document.body) return
     const href = location.href
     if (!booted) {
       booted = true
@@ -263,31 +432,51 @@
       if (el !== newest) continue
       const busy = el.getAttribute('aria-busy') === 'true'
       if (!busy && fresh.length > 1) continue
-      tracked.set(el, { text: '', clean: '', spoken: 0, lastChange: now, finished: false, muted: false })
+      const rec = {
+        text: '',
+        clean: '',
+        spoken: 0,
+        lastChange: now,
+        finished: false,
+        muted: !enabled,
+        requestId: null,
+        silent: false,
+      }
+      // This new reply answers a question that came from VoiceBuffy.
+      // VoiceBuffy will read it in Sol voice, so the Windows voice stays quiet.
+      if (bridge.pendingRequest && !bridge.pendingRequest.claimed) {
+        bridge.pendingRequest.claimed = true
+        rec.requestId = bridge.pendingRequest.id
+        rec.silent = true
+      }
+      tracked.set(el, rec)
     }
 
     for (const [el, rec] of tracked) {
       if (!el.isConnected) {
         tracked.delete(el)
+        if (rec.requestId && bridge.pendingRequest && bridge.pendingRequest.id === rec.requestId) {
+          bridge.pendingRequest = null
+        }
         continue
       }
       const busy = el.getAttribute('aria-busy') === 'true'
       const text = replyText(el)
       if (text !== rec.text) {
         rec.text = text
-        rec.clean = cleanForSpeech(text)
+        rec.clean = cleanForSpeech(splitDirectives(text).visible)
         rec.lastChange = now
         if (rec.spoken > rec.clean.length) rec.spoken = rec.clean.length
       }
-      if (rec.muted) continue
 
+      const canSpeak = enabled && !rec.muted && !rec.silent
       const hasBusy = el.hasAttribute('aria-busy')
       const stableFor = now - rec.lastChange
       const done = !busy && stableFor >= (hasBusy ? QUIET_DONE_MS : SETTLE_MS)
 
       if (!done) {
         // Read complete sentences while Buffy is still writing.
-        if (rec.clean.length > rec.spoken) {
+        if (canSpeak && rec.clean.length > rec.spoken) {
           const rest = rec.clean.slice(rec.spoken)
           const cut = sentenceEnd(rest)
           if (cut > 0) {
@@ -300,9 +489,26 @@
       }
       if (rec.finished) continue
       rec.finished = true
+
+      const split = splitDirectives(rec.text)
+      rec.clean = cleanForSpeech(split.visible)
       const rest = rec.clean.slice(rec.spoken)
       rec.spoken = rec.clean.length
-      if (rest.trim()) speakClean(rest)
+      if (canSpeak && rest.trim()) speakClean(rest)
+
+      const directives = split.directives.slice()
+      let replyOut = split.visible.trim()
+      if (rec.requestId && !replyOut) {
+        const sayIndex = directives.findIndex((item) => item.action === 'say' && item.text)
+        replyOut = sayIndex >= 0 ? directives.splice(sayIndex, 1)[0].text : 'Okay.'
+      }
+      if (rec.requestId && bridgeIpc) {
+        try {
+          Promise.resolve(bridgeIpc.invoke('buffy-bridge:reply', { id: rec.requestId, text: replyOut })).catch(() => {})
+        } catch {}
+        if (bridge.pendingRequest && bridge.pendingRequest.id === rec.requestId) bridge.pendingRequest = null
+      }
+      for (const directive of directives) runDirective(directive)
     }
   }
 
@@ -361,7 +567,9 @@
       })
     } catch {}
     setInterval(scan, 500)
+    setInterval(pollBridge, 450)
     scan()
+    pollBridge()
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true })
