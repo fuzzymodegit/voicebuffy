@@ -1,21 +1,33 @@
-Buffy Voice
-===========
+Buffy Voice (version 2)
+=======================
 
-Makes Freebuff Desktop read Buffy's new replies aloud, inside the app.
-It uses the speech voice that Windows already has. No key, no payment, no
-extra window to keep open.
+Buffy Voice has two parts. Use one or both.
 
-Voice commands still use the mic button that Freebuff already has in the
-message box.
+Part 1 - Buffy Voice (this folder)
+  Makes Freebuff Desktop read Buffy's new replies aloud, inside the app,
+  with the speech voice that Windows already has.
+  No key, no payment, no extra window to keep open.
+  Voice commands can use the mic button that Freebuff already has in the
+  message box.
+
+Part 2 - VoiceBuffy Link (in the "voicebuffy-link" folder)
+  Use VoiceBuffy as the voice for Buffy Desktop:
+  - Hold Space in VoiceBuffy and talk. Your words go to the Buffy chat.
+  - Buffy's reply is spoken aloud by VoiceBuffy in the Sol voice.
+  - Buffy can make VoiceBuffy speak, listen, or stop (see below).
+  No key, no payment.
 
 Install
-1. Extract the whole zip first. Keep all the files in this folder together.
-2. Double-click "Install Buffy Voice.bat".
-3. The black window closes Freebuff, patches it, and starts Freebuff again.
-   This takes a few seconds.
-4. Press any key to close the black window when it says OK.
+1. Extract the whole zip first. Keep all folders together.
+2. Double-click "Install Buffy Voice.bat" in THIS folder ("buffy-voice").
+   The black window closes Freebuff, patches it, and starts Freebuff again.
+   This takes a few seconds. Press any key when it says OK.
+3. To use VoiceBuffy as your voice too: close VoiceBuffy, then open the
+   "voicebuffy-link" folder and double-click "Install VoiceBuffy Link.bat".
+   Press any key when it says OK.
+   (You only need step 2 if you just want Freebuff to read replies aloud.)
 
-Use
+Use Part 1 (Windows voice)
 1. Open Freebuff Desktop and click "Buffy" in the left sidebar.
 2. Click the mic button in the message box, speak, then click the mic again
    to stop. Send the message.
@@ -25,6 +37,24 @@ Use
    Click it to turn the voice off. Click it again to turn it on.
    Click "Stop" to stop the current reply.
 
+Use Part 2 (VoiceBuffy + Sol voice)
+1. Keep Freebuff Desktop open on the Buffy chat. Leave the message box empty.
+2. Open VoiceBuffy.
+3. Hold Space in VoiceBuffy, talk, then let go.
+4. VoiceBuffy types your words into the Buffy chat and sends them.
+5. Buffy's reply is spoken by VoiceBuffy in the Sol voice. The Windows voice
+   stays quiet for that reply, so you hear it once.
+6. Hold Space again to ask the next thing.
+
+Buffy controls VoiceBuffy from the chat
+Buffy can add these tags to a reply, each on its own line:
+  [[say: some words]]   VoiceBuffy says "some words" in the Sol voice.
+  [[listen]]            VoiceBuffy starts listening by itself.
+  [[stop]]              VoiceBuffy stops speaking.
+The tags are not spoken aloud. VoiceBuffy must be open for them to work.
+When VoiceBuffy listens by itself, just speak, then stop talking.
+It sends your words after about 1.5 seconds of quiet.
+
 Good to know
 - Old messages and old chats are not read aloud. Only new replies.
 - Code blocks are not read. It says "code" instead. Buttons are skipped.
@@ -33,23 +63,38 @@ Good to know
 - Windows speech voices come with Windows. The voice may be English (United States).
 - "Buffy voice: no voice found" means Windows has no speech voice. Open
   Windows Settings, Time and language, Speech, and add a voice.
+- "Open the Buffy chat in Freebuff Desktop first": click Buffy in the
+  Freebuff sidebar and try again.
+- "The Buffy message box already has text": send or clear the text you
+  typed in Freebuff, then try again.
+- "Could not type into the Buffy message box": click the Buffy message box
+  once, then try again.
+- A VoiceBuffy reply can take up to 2 minutes. If Buffy is very slow,
+  hold Space again after the error.
 
 After a Freebuff update
-- Updates replace the patched file. Run "Install Buffy Voice.bat" again.
+- Updates replace the patched Freebuff file. Run "Install Buffy Voice.bat"
+  again. VoiceBuffy Link does not need to be installed again.
 
-Remove the patch
-- Double-click "Remove Buffy Voice.bat". It puts back the clean Freebuff
-  file, then starts Freebuff again.
+Remove the patches
+- Double-click "Remove Buffy Voice.bat" in this folder. It puts back the
+  clean Freebuff file, then starts Freebuff again.
+- Double-click "Remove VoiceBuffy Link.bat" in the "voicebuffy-link" folder
+  to put back the clean VoiceBuffy files.
 
 If something goes wrong
 - "Could not find Freebuff Desktop": install Freebuff Desktop first, or
   tell me where you installed it.
 - "Could not replace app.asar": close Freebuff completely (check the
   system tray too) and run "Install Buffy Voice.bat" again.
-- Copy the text from the black window for help. The patch keeps a clean
+- "Could not find VoiceBuffy": install VoiceBuffy first.
+- Copy the text from the black window for help. Buffy Voice keeps a clean
   backup as app.asar.buffy-voice-orig in Freebuff's resources folder.
 
-What the patch changes
-- It adds one block of code to the end of electron/hosted-preload.cjs
-  inside Freebuff's resources/app.asar. That block watches Buffy's reply
-  text and speaks it with Windows speech. It makes no internet calls.
+What the patches change
+- Buffy Voice adds one block of code to electron/hosted-preload.cjs and
+  small save-file handlers to electron/main.cjs inside Freebuff's
+  resources/app.asar. VoiceBuffy Link replaces VoiceBuffy's buffy_reply.py
+  and speech_io.py, adds buffy_bridge.py, and adds small hooks to app.py.
+- They use small files in %APPDATA%\Freebuff\buffy-bridge on this PC.
+  They make no internet calls and use no keys.
