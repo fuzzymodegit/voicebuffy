@@ -39,11 +39,21 @@ It sends your words after about 1.5 seconds of quiet.
 Hold Space and let go at any time to talk the usual way.
 
 Good to know
+- VoiceBuffy tells you the reason within about 4 seconds when it cannot
+  work: patch not running, Buffy chat not open, message box has text, or
+  Freebuff could not send the message.
+- If you used version 2 before, run BOTH install files once (Buffy Voice
+  and VoiceBuffy Link). Your clean backups are reused safely.
 - VoiceBuffy must be open for the tags to work.
 - "Open the Buffy chat in Freebuff Desktop first": click Buffy in the
   Freebuff sidebar, then try again.
 - "The Buffy message box already has text": send or clear what you typed
   in Freebuff, then try again.
+- "Freebuff Desktop did not pick up your words" or "stopped answering":
+  close Freebuff completely, run "Install Buffy Voice.bat" in the
+  "buffy-voice" folder again, then open Freebuff Desktop on the Buffy chat.
+- "Freebuff did not send the message": the words are still in the Buffy
+  message box. Clear the box, then hold Space again.
 - If Buffy is still busy writing, your new words wait in line.
 - A VoiceBuffy reply can take up to 2 minutes. If Buffy is very slow,
   VoiceBuffy says "Buffy did not answer" and you can hold Space again.
