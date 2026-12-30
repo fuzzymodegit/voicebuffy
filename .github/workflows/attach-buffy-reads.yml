@@ -1,0 +1,26 @@
+name: Attach Buffy Reads to release
+
+on:
+  push:
+    paths:
+      - .github/workflows/attach-buffy-reads.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip Buffy Reads
+        run: |
+          cd buffy-reads
+          zip -r ../BuffyReads.zip buffy_reads.py "Buffy Reads.bat" "How to use.txt"
+          cd ..
+          unzip -l BuffyReads.zip
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload buffy-reads-v1 BuffyReads.zip --repo "${{ github.repository }}" --clobber
