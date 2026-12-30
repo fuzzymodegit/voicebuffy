@@ -1,4 +1,4 @@
-Buffy Voice (version 2)
+Buffy Voice (version 3)
 =======================
 
 Buffy Voice has two parts. Use one or both.
@@ -67,10 +67,20 @@ Good to know
   Freebuff sidebar and try again.
 - "The Buffy message box already has text": send or clear the text you
   typed in Freebuff, then try again.
-- "Could not type into the Buffy message box": click the Buffy message box
-  once, then try again.
+- "Could not put your words into the Buffy message box": click the Buffy
+  message box once, then try again.
+- "Freebuff did not pick up your words" or "stopped answering": close
+  Freebuff completely, run "Install Buffy Voice.bat" again, then open
+  Freebuff Desktop on the Buffy chat.
+- "Freebuff did not send the message": the words are still in the Buffy
+  message box. Clear the box, then hold Space in VoiceBuffy again.
 - A VoiceBuffy reply can take up to 2 minutes. If Buffy is very slow,
   hold Space again after the error.
+- VoiceBuffy tells you the reason within about 4 seconds when it cannot
+  work: patch not running, Buffy chat not open, message box has text, or
+  Freebuff could not send the message.
+- If you used version 2 before, run BOTH install files once (Buffy Voice
+  and VoiceBuffy Link). Your clean backups are reused safely.
 
 After a Freebuff update
 - Updates replace the patched Freebuff file. Run "Install Buffy Voice.bat"
