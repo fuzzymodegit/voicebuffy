@@ -1,0 +1,24 @@
+name: Attach Buffy Talk installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/attach-buffy-talk.yml'
+  workflow_dispatch:
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the built installer
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 -o Buffy-Talk-Setup.exe https://envs.sh/DGXQvX0t.exe
+          echo "00aa6cf27b7ee583b05d0c1e9a22dc393ce190c65c879d94267caeaa401f206e  Buffy-Talk-Setup.exe" | sha256sum -c -
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload buffy-talk-v1 Buffy-Talk-Setup.exe --repo fuzzymodegit/voicebuffy --clobber
